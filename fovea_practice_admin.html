@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Fovea | EHR Revenue Insight</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --bg-card: #ffffff;
+      --navy: #12284a;
+      --navy-soft: #1f355b;
+      --accent: #4f6bed;
+      --accent-soft: #e5ecff;
+      --border: #dde2ee;
+      --text-main: #182133;
+      --text-muted: #6c7693;
+      --danger: #e55353;
+      --danger-soft: #ffe3e3;
+      --success: #1a9c5a;
+      --success-soft: #dcf6ea;
+      --shadow-soft: 0 8px 20px rgba(15, 35, 52, 0.08);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-pill: 999px;
+      --transition-fast: 0.18s ease-out;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+      position: sticky; top: 0; z-index: 10;
+    }
+
+    .header-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 14px 20px 10px;
+      display: flex; align-items: center; gap: 18px;
+    }
+
+    .logo-block { display: flex; align-items: center; gap: 10px; }
+    .logo-mark {
+      width: 32px; height: 32px; border-radius: 40%;
+      background: radial-gradient(circle at 30% 30%, #4f9fff, #12284a);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; font-size: 16px;
+      box-shadow: 0 4px 10px rgba(18, 40, 74, 0.35);
+    }
+    .logo-text { display: flex; flex-direction: column; gap: 2px; }
+    .logo-text h1 { font-size: 18px; font-weight: 700; color: var(--navy); letter-spacing: 0.03em; }
+    .logo-text span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-muted); }
+
+    .nav-and-date {
+      flex: 1;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px;
+    }
+
+    .nav-tabs {
+      display: inline-flex;
+      background: #f0f3fb;
+      border-radius: var(--radius-pill);
+      padding: 3px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast), transform 0.08s ease-out;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .nav-tab span.dot { width: 7px; height: 7px; border-radius: 50%; background: transparent; }
+    .nav-tab.active { background: #ffffff; color: var(--navy); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06); }
+    .nav-tab.active span.dot { background: var(--accent); }
+    .nav-tab:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06); }
+
+    .header-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: flex-end;
+      min-width: 310px;
+    }
+
+    .date-selector {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--text-muted);
+      padding: 6px 10px; border-radius: var(--radius-pill);
+      border: 1px solid #e3e7f2; background: #f9fbff;
+    }
+    .date-selector input {
+      border: none; background: transparent;
+      font-size: 12px; color: var(--text-main);
+      outline: none; min-width: 115px;
+    }
+    .date-selector .calendar-icon { font-size: 14px; }
+
+    .role-selector {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--text-muted);
+      padding: 6px 10px; border-radius: var(--radius-pill);
+      border: 1px solid #e3e7f2; background: #ffffff;
+      box-shadow: 0 2px 10px rgba(15, 35, 52, 0.04);
+    }
+    .role-selector label { font-size: 12px; color: var(--text-muted); }
+    .role-selector select {
+      border: none; background: transparent; outline: none;
+      font-size: 12px; color: var(--navy); font-weight: 600;
+      cursor: pointer;
+    }
+
+    main { flex: 1; }
+    .main-inner { max-width: 1160px; margin: 16px auto 40px; padding: 0 20px 0; }
+
+    .view { display: none; animation: fadeInUp 0.25s ease-out; }
+    .view.active { display: block; }
+
+    .view-header { margin-bottom: 18px; display: flex; flex-direction: column; gap: 4px; }
+    .view-header h2 { font-size: 20px; font-weight: 600; color: var(--navy); }
+    .view-header p { font-size: 13px; color: var(--text-muted); max-width: 720px; }
+
+    /* Metric strip */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .metric-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      position: relative;
+      overflow: hidden;
+    }
+    .metric-card::after {
+      content: "";
+      position: absolute;
+      inset: auto -30px 0 auto;
+      height: 36px;
+      background: linear-gradient(135deg, rgba(79, 107, 237, 0.16), transparent);
+      pointer-events: none;
+    }
+    .metric-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-muted); margin-bottom: 6px; }
+    .metric-value { font-size: 20px; font-weight: 600; color: var(--navy); margin-bottom: 4px; }
+    .metric-sub { font-size: 12px; color: var(--text-muted); }
+    .metric-badge {
+      position: absolute; top: 10px; right: 14px;
+      font-size: 11px; padding: 2px 8px; border-radius: var(--radius-pill);
+      background: #e7f3ff; color: var(--accent); font-weight: 500;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      padding: 16px 18px 12px;
+    }
+
+    .card + .card { margin-top: 14px; }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px; gap: 8px;
+    }
+    .card-header h3 { font-size: 15px; font-weight: 600; color: var(--navy); }
+
+    .card-header-right { display: flex; align-items: center; gap: 10px; }
+    .card-header-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-muted); }
+    .card-header-meta span:nth-child(1) { font-weight: 600; color: var(--navy-soft); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { background: #f6f8fc; }
+    th, td { text-align: left; padding: 8px 6px; }
+    th {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+      font-weight: 600; color: var(--text-muted); border-bottom: 1px solid #e1e5f1;
+    }
+    tbody tr.row { cursor: pointer; transition: background var(--transition-fast); }
+    tbody tr.row:hover { background: #f7f9ff; }
+    tbody tr.row td { border-bottom: 1px solid #f0f2fa; }
+    tbody tr.details td { background: #f9fbff; border-bottom: 1px solid #e3e7f4; font-size: 12px; color: var(--text-muted); }
+
+    .pill {
+      display: inline-flex; align-items: center;
+      padding: 3px 8px; border-radius: var(--radius-pill);
+      background: #eef2ff; color: #394075;
+      font-size: 11px; font-weight: 500;
+    }
+
+    .amount { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--navy); }
+
+    .underbill-icon {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--danger-soft); color: var(--danger);
+      font-size: 12px; position: relative;
+    }
+
+    .underbill-icon[data-tooltip]:hover::after {
+      content: attr(data-tooltip);
+      position: absolute; top: -30px; right: 0;
+      white-space: nowrap;
+      background: #182133; color: #fff;
+      padding: 4px 8px; border-radius: 6px;
+      font-size: 11px; box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      z-index: 2;
+    }
+    .underbill-icon[data-tooltip]:hover::before {
+      content: "";
+      position: absolute; top: -8px; right: 6px;
+      border-width: 4px; border-style: solid;
+      border-color: #182133 transparent transparent transparent;
+      z-index: 2;
+    }
+
+    .details-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; margin-top: 4px; }
+    .details-section-title { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+    .chip {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: var(--radius-pill);
+      background: #ffffff; border: 1px solid #d9e1ff;
+      font-size: 11px; margin: 2px 4px 0 0;
+    }
+
+    .banner-danger {
+      margin-top: 6px; padding: 8px 9px;
+      border-radius: 8px; background: var(--danger-soft); color: var(--danger);
+      font-size: 12px; display: flex; align-items: flex-start; gap: 8px;
+    }
+    .banner-danger strong { font-weight: 700; }
+
+    /* Add visit form */
+    .add-visit-form {
+      margin: 4px 0 8px;
+      padding: 10px 10px 8px;
+      border-radius: 10px;
+      background: #f7f9ff;
+      border: 1px dashed #c7d2f3;
+      font-size: 12px;
+    }
+    .add-visit-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1.1fr 1.2fr 0.9fr auto;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .form-label { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; display: block; }
+    .input, select {
+      width: 100%;
+      font-size: 13px;
+      padding: 7px 9px;
+      border-radius: var(--radius-md);
+      border: 1px solid #d8e0f0;
+      background: #f9fbff;
+      outline: none;
+      transition: border var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+    }
+    .input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(79, 107, 237, 0.15);
+      background: #ffffff;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--radius-pill);
+      font-size: 13px; font-weight: 600;
+      padding: 8px 16px;
+      cursor: pointer; border: none;
+      transition: background var(--transition-fast), box-shadow var(--transition-fast), transform 0.08s ease-out;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--navy), #1f3c7a);
+      color: #ffffff;
+      box-shadow: 0 8px 18px rgba(25, 53, 105, 0.25);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0e1d37, #172d5a);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(25, 53, 105, 0.28);
+    }
+    .btn-ghost { background: transparent; border: 1px solid #d3d9ec; color: var(--text-muted); padding-inline: 12px; }
+    .btn-ghost:hover { background: #f5f7ff; color: var(--navy); }
+    .btn-small { padding: 5px 10px; font-size: 12px; box-shadow: none; font-weight: 700; }
+
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { filter: brightness(0.95); transform: translateY(-1px); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { filter: brightness(0.95); transform: translateY(-1px); }
+
+    /* History view */
+    .history-layout { display: grid; grid-template-columns: 2.1fr 1fr; gap: 16px; }
+    .history-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; font-size: 12px; }
+
+    .chip-group {
+      display: inline-flex; border-radius: var(--radius-pill);
+      background: #f1f4ff; padding: 2px;
+    }
+    .chip-btn {
+      border: none; background: transparent;
+      padding: 4px 10px;
+      font-size: 11px; border-radius: var(--radius-pill);
+      cursor: pointer; color: var(--text-muted);
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+    .chip-btn.active { background: #ffffff; color: var(--navy); box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .chip-toggle { background: #f7f8ff; border-radius: var(--radius-pill); padding: 2px; display: inline-flex; }
+
+    .chart-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      padding: 14px 14px 10px;
+      margin-bottom: 12px;
+    }
+    .chart-card h3 { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 2px; }
+    .chart-subtitle { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
+
+    /* Fix chart heights */
+    .chart-card canvas { width: 100% !important; height: 220px !important; max-height: 220px; }
+
+    .underbilled-list { font-size: 12px; }
+    .underbilled-list table th, .underbilled-list table td { padding: 6px 4px; font-size: 12px; }
+    .tag-warn { font-size: 11px; padding: 2px 7px; border-radius: var(--radius-pill); background: #fff5e0; color: #b26d00; display: inline-block; }
+
+    /* Export view */
+    .form-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; margin-top: 8px; }
+    .form-field { margin-bottom: 12px; }
+    .form-row-inline { display: flex; gap: 8px; }
+    .export-note { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+    .side-panel {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      padding: 14px 16px;
+      font-size: 12px;
+    }
+    .side-panel h3 { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+    .side-panel ul { margin-left: 18px; margin-top: 4px; }
+    .side-panel li { margin-bottom: 4px; color: var(--text-muted); }
+
+    /* Practice Manager view */
+    .pm-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; }
+    .subnav {
+      display: inline-flex; gap: 6px;
+      background: #f1f4ff;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      border: 1px solid #e3e7f2;
+      margin-bottom: 10px;
+    }
+    .subtab {
+      border: none; background: transparent;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .subtab.active {
+      background: #ffffff;
+      color: var(--navy);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    .inline-actions { display: inline-flex; gap: 8px; align-items: center; }
+    .muted { color: var(--text-muted); }
+
+    .mini-kpi {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .mini-kpi .box {
+      border: 1px solid #e3e7f2;
+      background: #f9fbff;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .mini-kpi .k { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+    .mini-kpi .v { font-size: 16px; font-weight: 800; color: var(--navy); }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.35;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; right: 20px; bottom: 20px;
+      background: #182133; color: #ffffff;
+      padding: 9px 14px; border-radius: 8px;
+      font-size: 12px;
+      opacity: 0; pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+      z-index: 50;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+    }
+    .toast.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .history-layout { grid-template-columns: minmax(0, 1fr); }
+      .pm-grid { grid-template-columns: minmax(0, 1fr); }
+      .add-visit-grid { grid-template-columns: 1fr 1fr; row-gap: 10px; }
+      .header-controls { min-width: unset; }
+    }
+    @media (max-width: 760px) {
+      .header-inner { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .nav-and-date { width: 100%; flex-direction: column; align-items: stretch; }
+      .nav-tabs { width: 100%; justify-content: space-between; }
+      .header-controls { justify-content: space-between; }
+      .metrics-strip { grid-template-columns: minmax(0, 1fr); }
+      .card { padding: 12px 12px 10px; }
+      .details-grid { grid-template-columns: minmax(0, 1fr); }
+      .form-grid { grid-template-columns: minmax(0, 1fr); }
+      .add-visit-grid { grid-template-columns: minmax(0, 1fr); }
+      .chart-card canvas { height: 200px !important; max-height: 200px; }
+      .mini-kpi { grid-template-columns: 1fr; }
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <div class="header-inner">
+      <div class="logo-block">
+        <div class="logo-mark">F</div>
+        <div class="logo-text">
+          <h1>Fovea</h1>
+          <span>EHR Revenue Insight</span>
+        </div>
+      </div>
+
+      <div class="nav-and-date">
+        <nav class="nav-tabs" aria-label="Primary" id="navTabs">
+          <button class="nav-tab active" data-view="todayView"><span class="dot"></span>Today</button>
+          <button class="nav-tab" data-view="historyView"><span class="dot"></span>History</button>
+          <button class="nav-tab" data-view="exportView"><span class="dot"></span>Export</button>
+          <!-- Practice tab is injected/hidden based on role -->
+          <button class="nav-tab" data-view="practiceView" id="practiceTab" style="display:none;"><span class="dot"></span>Practice</button>
+        </nav>
+
+        <div class="header-controls">
+          <div class="date-selector">
+            <span class="calendar-icon">📅</span>
+            <input type="date" id="headerDate" />
+          </div>
+
+          <div class="role-selector" title="Mock role switch for demo">
+            <label for="roleSelect">Role</label>
+            <select id="roleSelect">
+              <option value="doctor">Doctor</option>
+              <option value="practice_manager">Practice Manager</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="main-inner">
+      <!-- Today View -->
+      <section id="todayView" class="view active">
+        <div class="view-header">
+          <h2>Today</h2>
+          <p>Fovea compares your visits and CPT patterns to typical reimbursement profiles to flag potential underbilling before it gets lost in the billing queue.</p>
+        </div>
+
+        <div class="metrics-strip" id="metricsStrip"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Today’s visits</h3>
+            <div class="card-header-right">
+              <div class="card-header-meta">
+                <span id="todayVisitCountLabel">0 visits</span>
+                <span>•</span>
+                <span><span id="todayUnderbilledCount">0</span> potential underbilled</span>
+              </div>
+              <button class="btn btn-ghost btn-small" id="toggleAddVisit">＋ Add visit</button>
+            </div>
+          </div>
+
+          <div id="addVisitForm" class="add-visit-form" style="display:none;">
+            <div class="add-visit-grid">
+              <div>
+                <label class="form-label">Patient</label>
+                <input class="input" type="text" id="addPatientName" placeholder="e.g. Jane Doe">
+              </div>
+              <div>
+                <label class="form-label">Payer</label>
+                <input class="input" type="text" id="addPayer" placeholder="e.g. Medicare">
+              </div>
+              <div>
+                <label class="form-label">CPT codes</label>
+                <input class="input" type="text" id="addCptCodes" placeholder="e.g. 92014, 92134">
+              </div>
+              <div>
+                <label class="form-label">Visit time (optional)</label>
+                <input class="input" type="datetime-local" id="addVisitTime">
+              </div>
+              <div style="display:flex; gap:6px; align-items:flex-end;">
+                <button class="btn btn-primary btn-small" type="button" id="submitAddVisit">Add</button>
+                <button class="btn btn-ghost btn-small" type="button" id="cancelAddVisit">Cancel</button>
+              </div>
+            </div>
+            <div class="hint">
+              Tip: enter codes like <strong>92014, 92134</strong>. Fovea will estimate net collectable revenue using your practice’s reimbursement mappings (mocked in the Practice tab).
+            </div>
+          </div>
+
+          <table aria-label="Today's patient visits">
+            <thead>
+            <tr>
+              <th>Patient</th>
+              <th>Visit time</th>
+              <th>Payer</th>
+              <th style="text-align:right;">Net collectable</th>
+              <th style="text-align:center;">Flags</th>
+            </tr>
+            </thead>
+            <tbody id="patientTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- History View -->
+      <section id="historyView" class="view">
+        <div class="view-header">
+          <h2>History</h2>
+          <p>Explore trends in daily revenue, visit-level performance, and which CPT codes most often drive underbilling alerts.</p>
+        </div>
+
+        <div class="history-layout">
+          <div>
+            <div class="history-topbar">
+              <div>
+                <span class="form-label" style="margin-bottom:2px;">Date range</span>
+                <div class="chip-group" id="historyRangeGroup">
+                  <button class="chip-btn active" data-range="7">Last 7 days</button>
+                  <button class="chip-btn" data-range="30">Last 30 days</button>
+                </div>
+              </div>
+              <div>
+                <span class="form-label" style="margin-bottom:2px;">Metric</span>
+                <div class="chip-toggle" id="metricToggle">
+                  <button class="chip-btn active" data-metric="revenue">Revenue / day</button>
+                  <button class="chip-btn" data-metric="revPerPatient">Revenue / patient</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <h3 id="revenueChartTitle">Revenue per day</h3>
+              <p class="chart-subtitle" id="revenueChartSubtitle">Mock daily revenue trend for the selected date range.</p>
+              <canvas id="revenueLineChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+              <h3>Revenue &amp; volume by CPT code</h3>
+              <p class="chart-subtitle">Compare total revenue and frequency of common ophthalmology CPT codes.</p>
+              <canvas id="cptBarChart"></canvas>
+            </div>
+          </div>
+
+          <aside class="chart-card underbilled-list">
+            <h3>Most commonly underbilled codes</h3>
+            <p class="chart-subtitle">Based on Fovea’s mock underbilling model for the selected period.</p>
+            <table>
+              <thead>
+              <tr>
+                <th>CPT</th>
+                <th>Description</th>
+                <th style="text-align:right;">Alerts</th>
+              </tr>
+              </thead>
+              <tbody id="underbilledCodesBody"></tbody>
+            </table>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Export View -->
+      <section id="exportView" class="view">
+        <div class="view-header">
+          <h2>Export</h2>
+          <p>Export billing data for reconciliation, sharing with your billers, or further analysis in Excel or your revenue cycle tools.</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="card">
+            <div class="form-field">
+              <label class="form-label">Date range</label>
+              <div class="form-row-inline">
+                <input class="input" type="date" id="exportStart" />
+                <input class="input" type="date" id="exportEnd" />
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="exportType">Export type</label>
+              <select id="exportType">
+                <option value="dailySummary">Daily summary</option>
+                <option value="perVisit">Per-visit detail</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <button class="btn btn-primary" id="exportCsvBtn">⬇ Export CSV</button>
+            </div>
+
+            <p class="export-note">
+              This prototype generates a mock CSV client-side only — no PHI or live EHR connectivity is used.
+            </p>
+          </div>
+
+          <div class="side-panel">
+            <h3>What gets exported?</h3>
+            <p class="muted">Exports are intentionally simple to keep finance and billing workflows lightweight.</p>
+            <ul>
+              <li><strong>Daily summary</strong> – revenue per day, visit count, average revenue per visit, underbilling rate.</li>
+              <li><strong>Per-visit detail</strong> – visit time, anonymized patient ID, payer, CPT bundle, net collectable revenue, underbilled flag.</li>
+              <li>All data is mock and generated locally for demo purposes.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Practice Manager View -->
+      <section id="practiceView" class="view">
+        <div class="view-header">
+          <h2>Practice</h2>
+          <p><strong>Practice Manager</strong> tools: manage CPT-to-reimbursement mappings per insurance (your practice’s fee schedules) and manage users within your practice.</p>
+        </div>
+
+        <div class="subnav" aria-label="Practice sub navigation">
+          <button class="subtab active" data-pm-view="pmMappings">Reimbursement mappings</button>
+          <button class="subtab" data-pm-view="pmUsers">Users</button>
+        </div>
+
+        <div id="pmMappings" class="pm-panel">
+          <div class="pm-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Fee schedule mappings</h3>
+                <div class="inline-actions">
+                  <label class="form-label" style="margin:0;">Insurance</label>
+                  <select id="insuranceSelect" style="min-width: 210px;">
+                    <!-- injected -->
+                  </select>
+                </div>
+              </div>
+
+              <table aria-label="CPT reimbursement mapping table">
+                <thead>
+                <tr>
+                  <th>CPT</th>
+                  <th>Description</th>
+                  <th style="text-align:right;">Allowed amount</th>
+                  <th style="text-align:center;">Actions</th>
+                </tr>
+                </thead>
+                <tbody id="mappingTableBody"></tbody>
+              </table>
+
+              <div class="add-visit-form" style="margin-top:12px;">
+                <div class="add-visit-grid" style="grid-template-columns: 0.7fr 1.6fr 0.9fr auto; align-items: end;">
+                  <div>
+                    <label class="form-label">CPT</label>
+                    <input class="input" id="newCptCode" placeholder="e.g. 92134">
+                  </div>
+                  <div>
+                    <label class="form-label">Description</label>
+                    <input class="input" id="newCptDesc" placeholder="e.g. OCT retina">
+                  </div>
+                  <div>
+                    <label class="form-label">Allowed ($)</label>
+                    <input class="input" id="newCptAmount" placeholder="e.g. 160">
+                  </div>
+                  <div style="display:flex; gap:8px;">
+                    <button class="btn btn-success btn-small" id="addMappingBtn" type="button">＋ Add mapping</button>
+                    <button class="btn btn-ghost btn-small" id="resetMappingsBtn" type="button">Reset</button>
+                  </div>
+                </div>
+                <div class="hint">
+                  These mappings drive “Net Collectable Revenue” estimates. In a real build, this would be stored per-practice and used across all visits.
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>How Fovea uses mappings</h3>
+              </div>
+              <p class="muted" style="font-size:12px; line-height:1.45;">
+                For each visit, Fovea looks up each CPT code in the selected payer schedule and sums the allowed amounts.
+                If a CPT code is missing, Fovea falls back to a generic estimate.
+              </p>
+
+              <div class="mini-kpi" style="margin-top:12px;">
+                <div class="box">
+                  <div class="k">Active payer</div>
+                  <div class="v" id="kpiActivePayer">—</div>
+                </div>
+                <div class="box">
+                  <div class="k">Mapped CPTs</div>
+                  <div class="v" id="kpiMappedCount">—</div>
+                </div>
+                <div class="box">
+                  <div class="k">Unmapped fallback</div>
+                  <div class="v">Enabled</div>
+                </div>
+              </div>
+
+              <div class="hint">
+                Demo tip: switch to <strong>Today</strong>, add a visit with codes, and see net collectable update using the payer’s fee schedule.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="pmUsers" class="pm-panel" style="display:none;">
+          <div class="pm-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Users in this practice</h3>
+                <div class="inline-actions">
+                  <button class="btn btn-ghost btn-small" id="seedUsersBtn" type="button">Add sample users</button>
+                </div>
+              </div>
+
+              <table aria-label="Practice user management">
+                <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th style="text-align:center;">Actions</th>
+                </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+
+              <div class="add-visit-form" style="margin-top:12px;">
+                <div class="add-visit-grid" style="grid-template-columns: 1fr 1.2fr 0.9fr auto; align-items: end;">
+                  <div>
+                    <label class="form-label">Name</label>
+                    <input class="input" id="newUserName" placeholder="e.g. Dr. A. Patel">
+                  </div>
+                  <div>
+                    <label class="form-label">Email</label>
+                    <input class="input" id="newUserEmail" placeholder="e.g. apatel@example.com">
+                  </div>
+                  <div>
+                    <label class="form-label">Role</label>
+                    <select id="newUserRole">
+                      <option value="Doctor">Doctor</option>
+                      <option value="Biller">Biller</option>
+                      <option value="Practice Manager">Practice Manager</option>
+                    </select>
+                  </div>
+                  <div style="display:flex; gap:8px;">
+                    <button class="btn btn-success btn-small" id="inviteUserBtn" type="button">Invite</button>
+                    <button class="btn btn-ghost btn-small" id="clearUserFormBtn" type="button">Clear</button>
+                  </div>
+                </div>
+                <div class="hint">
+                  Invites are mocked. In a real build, this would send an email and provision access scoped to the practice.
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Access model (mock)</h3>
+              </div>
+              <p class="muted" style="font-size:12px; line-height:1.45;">
+                Practice Managers can: add/remove users, assign roles, and manage reimbursement mappings for the practice.
+                Doctors can upload or review their billing activity and see underbilling flags.
+              </p>
+
+              <div class="mini-kpi">
+                <div class="box">
+                  <div class="k">Practice</div>
+                  <div class="v">Evergreen Eye</div>
+                </div>
+                <div class="box">
+                  <div class="k">Users</div>
+                  <div class="v" id="kpiUserCount">—</div>
+                </div>
+                <div class="box">
+                  <div class="k">Invites pending</div>
+                  <div class="v" id="kpiPendingInvites">—</div>
+                </div>
+              </div>
+
+              <div class="hint">
+                Demo tip: invite a user, then remove them — the list updates instantly (client-side only).
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast">Done.</div>
+
+<script>
+  // --------------------------
+  // Mock data: Today visits
+  // --------------------------
+  const todayPatients = [
+    {
+      name: "John Smith",
+      time: "8:15 AM",
+      insurance: "Medicare",
+      cptCodes: [
+        { code: "92014", desc: "Comprehensive eye exam, established" },
+        { code: "92134", desc: "OCT retina" }
+      ],
+      payerDetails: "Medicare Part B • Traditional • Allowed amount profile: $360–$390",
+      underbilling: { flagged: true, reason: "Typical reimbursement for similar visits: $430. You billed: $365." }
+    },
+    {
+      name: "Maria Gonzalez",
+      time: "8:40 AM",
+      insurance: "Blue Cross PPO",
+      cptCodes: [
+        { code: "92004", desc: "Comprehensive eye exam, new" },
+        { code: "92250", desc: "Fundus photography" }
+      ],
+      payerDetails: "Blue Cross PPO • Tier 1 • Allowed amount profile: $460–$520",
+      underbilling: { flagged: true, reason: "You billed for 92004 and 92250 – these are often accompanied by 92133 (OCT optic nerve) for glaucoma monitoring." }
+    },
+    {
+      name: "Alan Chen",
+      time: "9:05 AM",
+      insurance: "United HMO",
+      cptCodes: [
+        { code: "99213", desc: "Established patient office visit" },
+        { code: "92083", desc: "Visual field exam" }
+      ],
+      payerDetails: "United Healthcare HMO • Prior auth on 92083 • Allowed amount profile: $390–$420",
+      underbilling: null
+    },
+    {
+      name: "Lisa Carter",
+      time: "9:30 AM",
+      insurance: "Medicare Advantage",
+      cptCodes: [
+        { code: "92012", desc: "Intermediate eye exam" },
+        { code: "92133", desc: "OCT optic nerve" }
+      ],
+      payerDetails: "Medicare Advantage • Plan X • Allowed amount profile: $330–$360",
+      underbilling: null
+    },
+    {
+      name: "Robert Davis",
+      time: "10:05 AM",
+      insurance: "Cigna PPO",
+      cptCodes: [ { code: "99214", desc: "Established patient office visit" } ],
+      payerDetails: "Cigna PPO • Tier 2 • Allowed amount profile: $260–$300",
+      underbilling: { flagged: true, reason: "For diabetic follow-up visits like this, 92250 (fundus photo) is frequently billed alongside 99214." }
+    },
+    {
+      name: "Emma Johnson",
+      time: "10:40 AM",
+      insurance: "Medicare",
+      cptCodes: [ { code: "66984", desc: "Cataract surgery w/IOL" } ],
+      payerDetails: "Medicare Part B • Global period applies • Allowed amount profile: $520–$560",
+      underbilling: null
+    },
+    {
+      name: "Michael Brown",
+      time: "11:10 AM",
+      insurance: "Blue Cross PPO",
+      cptCodes: [
+        { code: "92014", desc: "Comprehensive eye exam, established" },
+        { code: "92083", desc: "Visual field exam" }
+      ],
+      payerDetails: "Blue Cross PPO • Tier 1 • Allowed amount profile: $390–$430",
+      underbilling: null
+    },
+    {
+      name: "Sarah Lee",
+      time: "1:15 PM",
+      insurance: "Medicare",
+      cptCodes: [ { code: "92012", desc: "Intermediate eye exam" } ],
+      payerDetails: "Medicare Part B • Traditional • Allowed amount profile: $300–$320",
+      underbilling: { flagged: true, reason: "Similar visits often include 92134 (OCT retina) when macular pathology is documented." }
+    },
+    {
+      name: "James Wilson",
+      time: "2:05 PM",
+      insurance: "Aetna PPO",
+      cptCodes: [
+        { code: "99214", desc: "Established patient office visit" },
+        { code: "92133", desc: "OCT optic nerve" }
+      ],
+      payerDetails: "Aetna PPO • Tier 1 • Allowed amount profile: $440–$470",
+      underbilling: null
+    },
+    {
+      name: "Olivia Martin",
+      time: "3:30 PM",
+      insurance: "Medicaid",
+      cptCodes: [
+        { code: "92012", desc: "Intermediate eye exam" },
+        { code: "92250", desc: "Fundus photography" }
+      ],
+      payerDetails: "State Medicaid • Ophthalmology schedule • Allowed amount profile: $210–$240",
+      underbilling: null
+    },
+    {
+      name: "David Kim",
+      time: "4:10 PM",
+      insurance: "Medicare Advantage",
+      cptCodes: [
+        { code: "92014", desc: "Comprehensive eye exam, established" },
+        { code: "92250", desc: "Fundus photography" }
+      ],
+      payerDetails: "Medicare Advantage • Plan Y • Allowed amount profile: $360–$400",
+      underbilling: null
+    },
+    {
+      name: "Grace Patel",
+      time: "4:40 PM",
+      insurance: "Blue Cross PPO",
+      cptCodes: [ { code: "99213", desc: "Established patient office visit" } ],
+      payerDetails: "Blue Cross PPO • Tier 2 • Allowed amount profile: $280–$310",
+      underbilling: { flagged: true, reason: "You billed 99213 only. When treating dry eye with documented staining, 92285 (external ocular photo) is often included." }
+    }
+  ];
+
+  // --------------------------
+  // Mock data: History
+  // --------------------------
+  const historyMock = {
+    days7: {
+      labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      revenue: [14500, 15800, 14950, 16200, 17120, 9800, 10450],
+      revPerPatient: [410, 430, 425, 438, 452, 320, 335]
+    },
+    days30: {
+      labels: Array.from({ length: 30 }, (_, i) => `Day ${i + 1}`),
+      revenue: [
+        13800, 14250, 15120, 14890, 15550, 16010, 15230, 14990, 16120, 17220,
+        16950, 15870, 16240, 17080, 17540, 16620, 15510, 14980, 15230, 16020,
+        16310, 16990, 17110, 17680, 18220, 17410, 16890, 15980, 16140, 16950
+      ],
+      revPerPatient: [
+        395, 402, 412, 408, 418, 425, 417, 412, 430, 446,
+        441, 426, 432, 445, 452, 438, 421, 415, 419, 432,
+        437, 446, 449, 461, 472, 454, 442, 428, 431, 443
+      ]
+    },
+    cpt: {
+      codes: ["92014", "92004", "92134", "92133", "92250", "92083", "99214"],
+      revenue: [42600, 31850, 28500, 24980, 21120, 19450, 23340],
+      count: [112, 74, 69, 58, 64, 51, 62]
+    },
+    underbilledCodes: [
+      { code: "92134", desc: "OCT retina", alerts: 18 },
+      { code: "92250", desc: "Fundus photography", alerts: 15 },
+      { code: "92133", desc: "OCT optic nerve", alerts: 11 },
+      { code: "66984", desc: "Cataract surgery with IOL", alerts: 6 },
+      { code: "99214", desc: "Established office visit", alerts: 5 }
+    ]
+  };
+
+  // --------------------------
+  // Practice Manager: mock fee schedules
+  // --------------------------
+  const defaultFeeSchedules = {
+    "Medicare": [
+      { code: "92014", desc: "Comprehensive eye exam, established", amount: 380 },
+      { code: "92004", desc: "Comprehensive eye exam, new", amount: 420 },
+      { code: "92134", desc: "OCT retina", amount: 160 },
+      { code: "92133", desc: "OCT optic nerve", amount: 155 },
+      { code: "92250", desc: "Fundus photography", amount: 140 },
+      { code: "92083", desc: "Visual field exam", amount: 130 },
+      { code: "99214", desc: "Established office visit", amount: 210 },
+      { code: "99213", desc: "Established office visit (lower)", amount: 160 },
+      { code: "66984", desc: "Cataract surgery w/IOL", amount: 520 }
+    ],
+    "Blue Cross PPO": [
+      { code: "92014", desc: "Comprehensive eye exam, established", amount: 395 },
+      { code: "92004", desc: "Comprehensive eye exam, new", amount: 455 },
+      { code: "92134", desc: "OCT retina", amount: 175 },
+      { code: "92133", desc: "OCT optic nerve", amount: 165 },
+      { code: "92250", desc: "Fundus photography", amount: 150 },
+      { code: "92083", desc: "Visual field exam", amount: 140 },
+      { code: "99214", desc: "Established office visit", amount: 230 },
+      { code: "99213", desc: "Established office visit (lower)", amount: 175 }
+    ],
+    "Aetna PPO": [
+      { code: "92014", desc: "Comprehensive eye exam, established", amount: 390 },
+      { code: "92133", desc: "OCT optic nerve", amount: 160 },
+      { code: "99214", desc: "Established office visit", amount: 225 },
+      { code: "92134", desc: "OCT retina", amount: 170 }
+    ],
+    "Medicare Advantage": [
+      { code: "92014", desc: "Comprehensive eye exam, established", amount: 365 },
+      { code: "92134", desc: "OCT retina", amount: 150 },
+      { code: "92133", desc: "OCT optic nerve", amount: 150 },
+      { code: "92250", desc: "Fundus photography", amount: 135 },
+      { code: "99213", desc: "Established office visit (lower)", amount: 155 }
+    ]
+  };
+
+  // --------------------------
+  // Practice Manager: mock users
+  // --------------------------
+  let practiceUsers = [
+    { name: "Dr. Morgan Reese", email: "mreese@evergreeneye.com", role: "Doctor", status: "Active" },
+    { name: "Cynthia Hall", email: "chall@evergreeneye.com", role: "Biller", status: "Active" },
+    { name: "Sam Rivera", email: "srivera@evergreeneye.com", role: "Practice Manager", status: "Active" }
+  ];
+
+  // --------------------------
+  // State
+  // --------------------------
+  let revenueLineChart = null;
+  let cptBarChart = null;
+
+  // Fee schedules are editable; keep a deep copy of defaults and allow reset
+  let feeSchedules = JSON.parse(JSON.stringify(defaultFeeSchedules));
+  let selectedInsurance = Object.keys(feeSchedules)[0] || "Medicare";
+
+  // --------------------------
+  // Helpers
+  // --------------------------
+  function formatCurrency(amount) {
+    return "$" + amount.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  }
+  function sum(arr) { return arr.reduce((a, b) => a + b, 0); }
+  function showToast(message) {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+  function formatTime(date) {
+    let hours = date.getHours();
+    const minutes = date.getMinutes();
+    const ampm = hours >= 12 ? "PM" : "AM";
+    hours = hours % 12; if (hours === 0) hours = 12;
+    return `${hours}:${minutes.toString().padStart(2, "0")} ${ampm}`;
+  }
+  function formatTimeFromInputOrNow(dtValue) {
+    if (dtValue) {
+      const parsed = new Date(dtValue);
+      if (!isNaN(parsed)) return formatTime(parsed);
+    }
+    return formatTime(new Date());
+  }
+
+  function getAllowedAmount(payer, cptCode) {
+    const list = feeSchedules[payer] || [];
+    const found = list.find(x => x.code === cptCode);
+    return found ? Number(found.amount) : null;
+  }
+
+  function estimateNetCollectable(payer, codes) {
+    // Use payer mapping; fallback if missing
+    let total = 0;
+    let missing = 0;
+
+    codes.forEach(code => {
+      const amt = getAllowedAmount(payer, code);
+      if (amt == null || isNaN(amt)) {
+        missing++;
+        total += 180; // generic fallback for unmapped codes
+      } else {
+        total += amt;
+      }
+    });
+
+    // A tiny guard so empty/odd data doesn’t show 0
+    if (!codes.length) total = 250;
+
+    return { total, missing };
+  }
+
+  // --------------------------
+  // Today rendering
+  // --------------------------
+  function ensureTodayEstimates() {
+    // compute estimated from fee schedules for every visit
+    todayPatients.forEach(v => {
+      const codes = v.cptCodes.map(c => c.code);
+      const { total } = estimateNetCollectable(v.insurance, codes);
+      v.estimated = total;
+    });
+  }
+
+  function renderTodayMetrics() {
+    ensureTodayEstimates();
+    const totalCollections = sum(todayPatients.map(p => p.estimated));
+    const visitsCount = todayPatients.length;
+    const avgRevPerVisit = visitsCount ? (totalCollections / visitsCount) : 0;
+
+    const goalVisits = 20;
+    const predictedCollections = avgRevPerVisit * goalVisits;
+
+    const metrics = [
+      { label: "Net collectable revenue", value: formatCurrency(Math.round(totalCollections)), sub: `${visitsCount} visits recorded so far`, badge: "Live" },
+      { label: "Predicted collections today", value: formatCurrency(Math.round(predictedCollections)), sub: `Projection based on ${goalVisits}-visit goal`, badge: "Forecast" },
+      { label: "Average revenue / visit", value: formatCurrency(Math.round(avgRevPerVisit)), sub: "Based on Fovea’s mock reimbursement model" },
+      { label: "Visits today", value: visitsCount.toString(), sub: "Includes MD + OD visits" }
+    ];
+
+    const metricsStrip = document.getElementById("metricsStrip");
+    metricsStrip.innerHTML = "";
+    metrics.forEach((m) => {
+      const card = document.createElement("div");
+      card.className = "metric-card";
+      card.innerHTML = `
+        <div class="metric-label">${m.label}</div>
+        <div class="metric-value">${m.value}</div>
+        <div class="metric-sub">${m.sub || ""}</div>
+        ${m.badge ? `<div class="metric-badge">${m.badge}</div>` : ""}
+      `;
+      metricsStrip.appendChild(card);
+    });
+
+    document.getElementById("todayVisitCountLabel").textContent = `${visitsCount} visits`;
+  }
+
+  function renderTodayTable() {
+    ensureTodayEstimates();
+    const tbody = document.getElementById("patientTableBody");
+    tbody.innerHTML = "";
+    let underbilledCount = 0;
+
+    todayPatients.forEach((p) => {
+      if (p.underbilling && p.underbilling.flagged) underbilledCount++;
+
+      const tr = document.createElement("tr");
+      tr.className = "row";
+      tr.innerHTML = `
+        <td>${p.name}</td>
+        <td>${p.time}</td>
+        <td><span class="pill">${p.insurance}</span></td>
+        <td style="text-align:right;"><span class="amount">${formatCurrency(p.estimated)}</span></td>
+        <td style="text-align:center;">
+          ${p.underbilling && p.underbilling.flagged ? `<span class="underbill-icon" data-tooltip="Underbilling detected">!</span>` : ""}
+        </td>
+      `;
+
+      const detailsTr = document.createElement("tr");
+      detailsTr.className = "details";
+      detailsTr.style.display = "none";
+
+      const cptHtml = p.cptCodes.map(c => `<span class="chip"><strong>${c.code}</strong>&nbsp;·&nbsp;${c.desc}</span>`).join("");
+
+      detailsTr.innerHTML = `
+        <td colspan="5">
+          <div class="details-grid">
+            <div>
+              <div class="details-section-title">CPT bundle</div>
+              <div>${cptHtml}</div>
+            </div>
+            <div>
+              <div class="details-section-title">Payer profile</div>
+              <div>${p.payerDetails}</div>
+            </div>
+          </div>
+          ${
+            p.underbilling && p.underbilling.flagged
+              ? `<div class="banner-danger"><div>⚠️</div><div><strong>Potential underbilling.</strong><br/>${p.underbilling.reason}</div></div>`
+              : ""
+          }
+        </td>
+      `;
+
+      tbody.appendChild(tr);
+      tbody.appendChild(detailsTr);
+    });
+
+    document.getElementById("todayUnderbilledCount").textContent = underbilledCount.toString();
+  }
+
+  function setupPatientRowToggle() {
+    const tbody = document.getElementById("patientTableBody");
+    tbody.addEventListener("click", function (e) {
+      const row = e.target.closest("tr.row");
+      if (!row) return;
+      const detailsRow = row.nextElementSibling;
+      if (!detailsRow || !detailsRow.classList.contains("details")) return;
+      detailsRow.style.display = (detailsRow.style.display === "none") ? "table-row" : "none";
+    });
+  }
+
+  // --------------------------
+  // Add visit controls
+  // --------------------------
+  function setupAddVisit() {
+    const toggleBtn = document.getElementById("toggleAddVisit");
+    const form = document.getElementById("addVisitForm");
+    const submitBtn = document.getElementById("submitAddVisit");
+    const cancelBtn = document.getElementById("cancelAddVisit");
+
+    const patientInput = document.getElementById("addPatientName");
+    const payerInput = document.getElementById("addPayer");
+    const cptInput = document.getElementById("addCptCodes");
+    const timeInput = document.getElementById("addVisitTime");
+
+    function clearForm() {
+      patientInput.value = "";
+      payerInput.value = "";
+      cptInput.value = "";
+      timeInput.value = "";
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      const isVisible = form.style.display !== "none";
+      form.style.display = isVisible ? "none" : "block";
+      toggleBtn.textContent = isVisible ? "＋ Add visit" : "⨉ Close";
+    });
+
+    cancelBtn.addEventListener("click", () => {
+      form.style.display = "none";
+      toggleBtn.textContent = "＋ Add visit";
+      clearForm();
+    });
+
+    submitBtn.addEventListener("click", () => {
+      const patient = patientInput.value.trim();
+      const payer = payerInput.value.trim();
+      const cptString = cptInput.value.trim();
+      const dtValue = timeInput.value;
+
+      if (!patient || !payer || !cptString) {
+        alert("Please enter patient, payer, and at least one CPT code.");
+        return;
+      }
+
+      const codes = cptString.split(",").map(c => c.trim()).filter(Boolean);
+      const { total, missing } = estimateNetCollectable(payer, codes);
+      const visitTime = formatTimeFromInputOrNow(dtValue);
+
+      const newVisit = {
+        name: patient,
+        time: visitTime,
+        insurance: payer,
+        estimated: total,
+        cptCodes: codes.map(code => ({ code, desc: "Manually entered code" })),
+        payerDetails: `${payer} • Added manually • ${missing ? `${missing} code(s) used fallback estimates.` : "All codes mapped."}`,
+        underbilling: null
+      };
+
+      todayPatients.push(newVisit);
+      renderTodayMetrics();
+      renderTodayTable();
+      clearForm();
+      form.style.display = "none";
+      toggleBtn.textContent = "＋ Add visit";
+      showToast("Added visit to today’s schedule.");
+    });
+  }
+
+  // --------------------------
+  // History charts
+  // --------------------------
+  function initCharts() {
+    const revenueCtx = document.getElementById("revenueLineChart").getContext("2d");
+    const cptCtx = document.getElementById("cptBarChart").getContext("2d");
+
+    const initialRange = "7";
+    const dataSet = historyMock["days" + initialRange];
+
+    revenueLineChart = new Chart(revenueCtx, {
+      type: "line",
+      data: {
+        labels: dataSet.labels,
+        datasets: [
+          { label: "Revenue / day", data: dataSet.revenue, borderWidth: 2, tension: 0.25, fill: true, pointRadius: 3 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            ticks: { callback: (value) => "$" + (value / 1000) + "k" },
+            grid: { color: "#eef1f7" }
+          },
+          x: { grid: { display: false } }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (ctx) => " " + formatCurrency(ctx.parsed.y) } }
+        }
+      }
+    });
+
+    cptBarChart = new Chart(cptCtx, {
+      type: "bar",
+      data: {
+        labels: historyMock.cpt.codes,
+        datasets: [
+          { label: "Total revenue", data: historyMock.cpt.revenue, borderWidth: 1 },
+          { label: "Number of billings", data: historyMock.cpt.count, borderWidth: 1 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: "#eef1f7" },
+            ticks: { callback: (value) => (value >= 1000 ? (value / 1000) + "k" : value) }
+          },
+          x: { grid: { display: false } }
+        },
+        plugins: {
+          legend: { labels: { boxWidth: 10, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ctx.dataset.label === "Total revenue"
+                ? ` ${ctx.dataset.label}: ${formatCurrency(ctx.parsed.y)}`
+                : ` ${ctx.dataset.label}: ${ctx.parsed.y}`
+            }
+          }
+        }
+      }
+    });
+
+    renderUnderbilledCodesTable();
+  }
+
+  function updateRevenueChart(range, metricType) {
+    const dataSet = historyMock["days" + range];
+    if (!dataSet || !revenueLineChart) return;
+
+    const isRevenue = metricType === "revenue";
+    const data = isRevenue ? dataSet.revenue : dataSet.revPerPatient;
+
+    revenueLineChart.data.labels = dataSet.labels;
+    revenueLineChart.data.datasets[0].data = data;
+
+    const title = document.getElementById("revenueChartTitle");
+    const subtitle = document.getElementById("revenueChartSubtitle");
+
+    if (isRevenue) {
+      title.textContent = "Revenue per day";
+      subtitle.textContent = "Mock daily revenue trend for the selected date range.";
+      revenueLineChart.options.scales.y.ticks.callback = (value) => "$" + (value / 1000) + "k";
+    } else {
+      title.textContent = "Revenue per patient per day";
+      subtitle.textContent = "Average revenue per visit across each day in the selected range.";
+      revenueLineChart.options.scales.y.ticks.callback = (value) => "$" + value;
+    }
+
+    revenueLineChart.update();
+  }
+
+  function renderUnderbilledCodesTable() {
+    const tbody = document.getElementById("underbilledCodesBody");
+    tbody.innerHTML = "";
+    historyMock.underbilledCodes.forEach((c, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${c.code}</td>
+        <td>${c.desc}</td>
+        <td style="text-align:right;">
+          ${c.alerts}
+          ${idx === 0 ? '<span class="tag-warn" style="margin-left:4px;">Top alert</span>' : ""}
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function setupHistoryControls() {
+    const rangeGroup = document.getElementById("historyRangeGroup");
+    const metricToggle = document.getElementById("metricToggle");
+    let currentRange = "7";
+    let currentMetric = "revenue";
+
+    rangeGroup.addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip-btn");
+      if (!chip) return;
+      rangeGroup.querySelectorAll(".chip-btn").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      currentRange = chip.dataset.range;
+      updateRevenueChart(currentRange, currentMetric);
+    });
+
+    metricToggle.addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip-btn");
+      if (!chip) return;
+      metricToggle.querySelectorAll(".chip-btn").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      currentMetric = chip.dataset.metric;
+      updateRevenueChart(currentRange, currentMetric);
+    });
+  }
+
+  // --------------------------
+  // Export controls
+  // --------------------------
+  function generateMockCsv(type) {
+    if (type === "dailySummary") {
+      const headers = ["Date", "Visits", "Revenue", "AvgRevenuePerVisit", "UnderbilledRate"];
+      const total = sum(todayPatients.map(p => p.estimated));
+      const avg = todayPatients.length ? Math.round(total / todayPatients.length) : 0;
+      const rows = [
+        ["2025-11-24", 18, 15230, 424, "12%"],
+        ["2025-11-25", 21, 17120, 452, "15%"],
+        ["2025-11-26", todayPatients.length, total, avg, "18% (mock)"]
+      ];
+      return [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+    } else {
+      const headers = ["Date", "VisitTime", "PatientId", "Payer", "CPTCodes", "NetCollectable", "Underbilled"];
+      const rows = todayPatients.map((p, idx) => {
+        const cptList = p.cptCodes.map(c => c.code).join("|");
+        const patientId = "P-" + String(idx + 1).padStart(3, "0");
+        return [
+          "2025-11-26",
+          p.time,
+          patientId,
+          `"${p.insurance}"`,
+          `"${cptList}"`,
+          p.estimated,
+          p.underbilling && p.underbilling.flagged ? "Yes" : "No"
+        ].join(",");
+      });
+      return [headers.join(","), ...rows].join("\n");
+    }
+  }
+
+  function triggerCsvDownload(filename, csvContent) {
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function setupExport() {
+    const btn = document.getElementById("exportCsvBtn");
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const start = document.getElementById("exportStart").value;
+      const end = document.getElementById("exportEnd").value;
+      const type = document.getElementById("exportType").value;
+
+      const csv = generateMockCsv(type);
+      const filename = type === "dailySummary" ? "fovea_daily_summary.csv" : "fovea_per_visit_detail.csv";
+      triggerCsvDownload(filename, csv);
+
+      let rangeText = "selected range";
+      if (start && end) rangeText = `${start} to ${end}`;
+      else if (start || end) rangeText = start || end;
+
+      const label = type === "dailySummary" ? "Daily summary" : "Per-visit detail";
+      showToast(`Exported mock CSV (${label}) for ${rangeText}.`);
+    });
+  }
+
+  // --------------------------
+  // Practice Manager: mappings UI
+  // --------------------------
+  function renderInsuranceSelect() {
+    const sel = document.getElementById("insuranceSelect");
+    sel.innerHTML = "";
+    Object.keys(feeSchedules).forEach(name => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      if (name === selectedInsurance) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    updateMappingKpis();
+  }
+
+  function updateMappingKpis() {
+    document.getElementById("kpiActivePayer").textContent = selectedInsurance;
+    const count = (feeSchedules[selectedInsurance] || []).length;
+    document.getElementById("kpiMappedCount").textContent = String(count);
+  }
+
+  function renderMappingTable() {
+    const tbody = document.getElementById("mappingTableBody");
+    tbody.innerHTML = "";
+    const list = feeSchedules[selectedInsurance] || [];
+
+    list.forEach((m, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><input class="input" data-field="code" data-idx="${idx}" value="${escapeHtml(m.code)}" style="max-width:110px;"></td>
+        <td><input class="input" data-field="desc" data-idx="${idx}" value="${escapeHtml(m.desc)}"></td>
+        <td style="text-align:right;">
+          <input class="input" data-field="amount" data-idx="${idx}" value="${escapeHtml(String(m.amount))}" style="max-width:130px; text-align:right;">
+        </td>
+        <td style="text-align:center;">
+          <button class="btn btn-danger btn-small" data-action="deleteMapping" data-idx="${idx}" type="button">Delete</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    updateMappingKpis();
+  }
+
+  function setupMappingsControls() {
+    const sel = document.getElementById("insuranceSelect");
+    sel.addEventListener("change", () => {
+      selectedInsurance = sel.value;
+      renderMappingTable();
+      showToast(`Viewing mappings for ${selectedInsurance}.`);
+      // Updating payer may change estimates for today if visits use this payer label
+      renderTodayMetrics();
+      renderTodayTable();
+    });
+
+    const tbody = document.getElementById("mappingTableBody");
+    tbody.addEventListener("input", (e) => {
+      const input = e.target.closest("input");
+      if (!input) return;
+      const idx = Number(input.dataset.idx);
+      const field = input.dataset.field;
+      if (!Number.isFinite(idx) || !field) return;
+
+      const list = feeSchedules[selectedInsurance] || [];
+      if (!list[idx]) return;
+
+      if (field === "amount") {
+        const v = Number(input.value);
+        list[idx][field] = isNaN(v) ? input.value : v;
+      } else {
+        list[idx][field] = input.value.trim();
+      }
+
+      // live update today estimates
+      renderTodayMetrics();
+      renderTodayTable();
+    });
+
+    tbody.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const idx = Number(btn.dataset.idx);
+      if (!Number.isFinite(idx)) return;
+
+      if (action === "deleteMapping") {
+        const list = feeSchedules[selectedInsurance] || [];
+        list.splice(idx, 1);
+        renderMappingTable();
+        renderTodayMetrics();
+        renderTodayTable();
+        showToast("Deleted mapping.");
+      }
+    });
+
+    document.getElementById("addMappingBtn").addEventListener("click", () => {
+      const code = document.getElementById("newCptCode").value.trim();
+      const desc = document.getElementById("newCptDesc").value.trim();
+      const amtStr = document.getElementById("newCptAmount").value.trim();
+
+      if (!code || !desc || !amtStr) {
+        alert("Please enter CPT, description, and allowed amount.");
+        return;
+      }
+      const amount = Number(amtStr);
+      if (isNaN(amount) || amount < 0) {
+        alert("Allowed amount must be a valid number.");
+        return;
+      }
+
+      const list = feeSchedules[selectedInsurance] || [];
+      list.push({ code, desc, amount });
+      feeSchedules[selectedInsurance] = list;
+
+      document.getElementById("newCptCode").value = "";
+      document.getElementById("newCptDesc").value = "";
+      document.getElementById("newCptAmount").value = "";
+
+      renderMappingTable();
+      renderTodayMetrics();
+      renderTodayTable();
+      showToast("Added mapping.");
+    });
+
+    document.getElementById("resetMappingsBtn").addEventListener("click", () => {
+      feeSchedules = JSON.parse(JSON.stringify(defaultFeeSchedules));
+      selectedInsurance = Object.keys(feeSchedules)[0] || "Medicare";
+      renderInsuranceSelect();
+      renderMappingTable();
+      renderTodayMetrics();
+      renderTodayTable();
+      showToast("Mappings reset.");
+    });
+  }
+
+  // --------------------------
+  // Practice Manager: users UI
+  // --------------------------
+  function renderUsersTable() {
+    const tbody = document.getElementById("usersTableBody");
+    tbody.innerHTML = "";
+
+    practiceUsers.forEach((u, idx) => {
+      const statusPill = u.status === "Active"
+        ? `<span class="pill" style="background: var(--success-soft); color: var(--success); border: 1px solid rgba(26,156,90,0.25);">${u.status}</span>`
+        : `<span class="pill" style="background:#fff5e0; color:#b26d00; border:1px solid rgba(178,109,0,0.25);">${u.status}</span>`;
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${escapeHtml(u.name)}</td>
+        <td>${escapeHtml(u.email)}</td>
+        <td>
+          <select class="input" data-user-field="role" data-idx="${idx}" style="background:#fff;">
+            ${["Doctor","Biller","Practice Manager"].map(r => `<option value="${r}" ${u.role===r ? "selected":""}>${r}</option>`).join("")}
+          </select>
+        </td>
+        <td>${statusPill}</td>
+        <td style="text-align:center;">
+          <button class="btn btn-danger btn-small" data-user-action="remove" data-idx="${idx}" type="button">Remove</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    updateUserKpis();
+  }
+
+  function updateUserKpis() {
+    const total = practiceUsers.length;
+    const pending = practiceUsers.filter(u => u.status === "Invited").length;
+    const elTotal = document.getElementById("kpiUserCount");
+    const elPending = document.getElementById("kpiPendingInvites");
+    if (elTotal) elTotal.textContent = String(total);
+    if (elPending) elPending.textContent = String(pending);
+  }
+
+  function setupUsersControls() {
+    const tbody = document.getElementById("usersTableBody");
+
+    tbody.addEventListener("change", (e) => {
+      const sel = e.target.closest("select[data-user-field]");
+      if (!sel) return;
+      const idx = Number(sel.dataset.idx);
+      if (!Number.isFinite(idx) || !practiceUsers[idx]) return;
+      practiceUsers[idx].role = sel.value;
+      showToast("Updated role.");
+    });
+
+    tbody.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-user-action]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      if (!Number.isFinite(idx)) return;
+
+      if (btn.dataset.user-action === "remove") {
+        const removed = practiceUsers.splice(idx, 1);
+        renderUsersTable();
+        showToast(`Removed ${removed[0]?.name || "user"}.`);
+      }
+    });
+
+    document.getElementById("inviteUserBtn").addEventListener("click", () => {
+      const name = document.getElementById("newUserName").value.trim();
+      const email = document.getElementById("newUserEmail").value.trim();
+      const role = document.getElementById("newUserRole").value;
+
+      if (!name || !email) {
+        alert("Please enter a name and email.");
+        return;
+      }
+      if (!email.includes("@")) {
+        alert("Please enter a valid email address.");
+        return;
+      }
+
+      practiceUsers.push({ name, email, role, status: "Invited" });
+      document.getElementById("newUserName").value = "";
+      document.getElementById("newUserEmail").value = "";
+      document.getElementById("newUserRole").value = "Doctor";
+      renderUsersTable();
+      showToast("Sent mock invite.");
+    });
+
+    document.getElementById("clearUserFormBtn").addEventListener("click", () => {
+      document.getElementById("newUserName").value = "";
+      document.getElementById("newUserEmail").value = "";
+      document.getElementById("newUserRole").value = "Doctor";
+    });
+
+    document.getElementById("seedUsersBtn").addEventListener("click", () => {
+      const extra = [
+        { name: "Dr. Annika Shah", email: "ashah@evergreeneye.com", role: "Doctor", status: "Active" },
+        { name: "Alex Kim", email: "akim@evergreeneye.com", role: "Biller", status: "Invited" }
+      ];
+      // avoid duplicates by email
+      extra.forEach(u => {
+        if (!practiceUsers.some(x => x.email === u.email)) practiceUsers.push(u);
+      });
+      renderUsersTable();
+      showToast("Added sample users.");
+    });
+  }
+
+  // --------------------------
+  // Practice Manager: sub-tabs
+  // --------------------------
+  function setupPracticeSubtabs() {
+    const subtabs = document.querySelectorAll(".subtab");
+    const panels = {
+      pmMappings: document.getElementById("pmMappings"),
+      pmUsers: document.getElementById("pmUsers")
+    };
+
+    subtabs.forEach(st => {
+      st.addEventListener("click", () => {
+        subtabs.forEach(x => x.classList.remove("active"));
+        st.classList.add("active");
+
+        Object.values(panels).forEach(p => p.style.display = "none");
+        const target = st.dataset.pmView;
+        if (panels[target]) panels[target].style.display = "block";
+      });
+    });
+  }
+
+  // --------------------------
+  // Role gating + navigation
+  // --------------------------
+  function setRole(role) {
+    const practiceTab = document.getElementById("practiceTab");
+    if (role === "practice_manager") {
+      practiceTab.style.display = "inline-flex";
+    } else {
+      practiceTab.style.display = "none";
+      // if currently on practice view, kick back to Today
+      const practiceView = document.getElementById("practiceView");
+      if (practiceView.classList.contains("active")) {
+        switchView("todayView");
+        // also set Today tab active
+        document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+        document.querySelector('.nav-tab[data-view="todayView"]').classList.add("active");
+      }
+    }
+    showToast(role === "practice_manager" ? "Viewing as Practice Manager." : "Viewing as Doctor.");
+  }
+
+  function switchView(viewId) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    const target = document.getElementById(viewId);
+    if (target) target.classList.add("active");
+  }
+
+  function setupTabs() {
+    const tabs = document.querySelectorAll(".nav-tab");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        // if Practice tab is hidden, ignore any stray clicks
+        if (tab.id === "practiceTab" && tab.style.display === "none") return;
+
+        tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+
+        const targetId = tab.dataset.view;
+        switchView(targetId);
+      });
+    });
+  }
+
+  function setupRoleSelector() {
+    const roleSelect = document.getElementById("roleSelect");
+    roleSelect.addEventListener("change", () => setRole(roleSelect.value));
+  }
+
+  // --------------------------
+  // Small safety: escape HTML for inputs
+  // --------------------------
+  function escapeHtml(s) {
+    return String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  // --------------------------
+  // Init
+  // --------------------------
+  document.addEventListener("DOMContentLoaded", () => {
+    // header date default to today (mock)
+    const headerDate = document.getElementById("headerDate");
+    const today = new Date();
+    headerDate.value = today.toISOString().split("T")[0];
+
+    // Practice manager UI init
+    renderInsuranceSelect();
+    renderMappingTable();
+    setupMappingsControls();
+
+    renderUsersTable();
+    setupUsersControls();
+    setupPracticeSubtabs();
+
+    // Core app init
+    renderTodayMetrics();
+    renderTodayTable();
+    setupPatientRowToggle();
+    setupAddVisit();
+
+    initCharts();
+    setupTabs();
+    setupHistoryControls();
+    setupExport();
+
+    setupRoleSelector();
+    setRole(document.getElementById("roleSelect").value);
+  });
+</script>
+</body>
+</html>
